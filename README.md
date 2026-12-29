@@ -4,8 +4,8 @@ A Raspberry Pi Zero W scans the local network every 30 seconds. When it finds a
 device you haven't approved, an Arduino turns on a red LED and beeps for 3 seconds,
 and the device shows up on a small web dashboard.
 
+<img width="732" height="359" alt="Wi-Fi Guard" src="https://github.com/user-attachments/assets/ab88b880-fc85-47f7-878f-00aebfd5f675" />
 
-## How it works
 
 1. `monitor.py` runs on the Pi and sends an ARP request to every address on the network.
 2. Each device that answers is saved in SQLite with its MAC and IP address.
