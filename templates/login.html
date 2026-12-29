@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in · Wi-Fi Guard</title>
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='field.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='login.js') }}" defer></script>
+</head>
+<body class="login-page">
+  <div class="login-art" aria-hidden="true">
+    <canvas id="field" class="field"></canvas>
+    <div class="sweep"></div>
+    <svg viewBox="0 0 600 600">
+      <g transform="translate(300 300)">
+        <circle class="orbit" r="120"/><circle class="orbit" r="195"/><circle class="orbit" r="270"/>
+        <g class="turn"><circle class="satellite" cx="120" r="9"/><circle class="satellite" cx="-104" cy="60" r="9"/></g>
+        <g class="turn back"><circle class="satellite" cx="195" r="11"/><circle class="satellite" cx="-98" cy="-169" r="11"/></g>
+        <g class="turn slow"><circle class="satellite intruder" cx="191" cy="191" r="11"/></g>
+        <circle class="hub-body" r="46"/>
+        <path class="hub-icon" transform="scale(1.250)" d="M-13 -4a19 19 0 0 1 26 0M-8 2a11.500 11.500 0 0 1 16 0M0 9v.01"/>
+      </g>
+    </svg>
+  </div>
+  <main class="login">
+    <h1>Wi-Fi Guard</h1>
+    <p class="muted">Log in to see who is on your network.</p>
+    {% if no_users %}
+    <p class="notice">No account exists yet. On the Raspberry Pi, run
+      <code>python manage.py create-user</code>.</p>
+    {% endif %}
+    {% for message in get_flashed_messages() %}<p class="notice">{{ message }}</p>{% endfor %}
+    {% if error %}<p class="notice bad shake" role="alert">{{ error }}</p>{% endif %}
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label for="username">Username</label>
+      <input id="username" name="username" value="{{ username or '' }}" autocomplete="username"
+             required {% if not username %}autofocus{% endif %}>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password"
+             required {% if username %}autofocus{% endif %}>
+      <button class="primary">Log in</button>
+    </form>
+  </main>
+</body>
+</html>

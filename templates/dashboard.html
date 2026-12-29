@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf" content="{{ session.csrf }}">
+  <title>Wi-Fi Guard</title>
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='field.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='map.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='dashboard.js') }}" defer></script>
+</head>
+<body>
+  <div id="status" class="hero">
+    <canvas id="field" class="field" aria-hidden="true"></canvas>
+    <header class="topbar wrap">
+      <strong class="brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.500a13 13 0 0 1 18 0M6.500 13.500a8 8 0 0 1 11 0M12 18v.01"/></svg>
+        Wi-Fi Guard
+      </strong>
+      <form method="post" action="{{ url_for('logout') }}">
+        <span class="user">{{ g.user.username }}</span>
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <button type="button" id="live" class="quiet">Live view</button>
+        <button type="button" id="theme" class="quiet icon-button" aria-label="Switch between light and dark" title="Switch between light and dark">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path class="half" d="M12 3.500a8.500 8.500 0 0 1 0 17z"/></svg>
+        </button>
+        <button class="quiet">Log out</button>
+      </form>
+    </header>
+
+    <div class="hero-body wrap">
+      <div class="hero-text">
+        <!-- Mirrors the LEDs on the physical box -->
+        <div class="leds" aria-hidden="true">
+          <span id="led-green" class="led green"></span>
+          <span id="led-red" class="led red"></span>
+        </div>
+        <div aria-live="polite">
+          <h1 id="headline">Loading…</h1>
+          <p id="subline"></p>
+        </div>
+        <div class="hero-actions"><button id="silence" class="light" hidden>Silence buzzer</button></div>
+        <dl class="stats">
+          <div><dt>Online now</dt><dd id="stat-online">–</dd></div>
+          <div><dt>Trusted</dt><dd id="stat-trusted">–</dd></div>
+          <div><dt>Unknown</dt><dd id="stat-unknown">–</dd></div>
+          <div><dt>Last scan</dt><dd id="stat-scan">–</dd></div>
+        </dl>
+      </div>
+      <figure class="map">
+        <div class="tilt"><div class="sweep" aria-hidden="true"></div><div id="map"></div></div>
+        <figcaption>
+          <span class="key">Trusted</span><span class="key unknown">Unknown</span>
+          <span>The centre ring fills until the next scan</span>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <p id="error" class="notice bad" role="alert" hidden></p>
+
+    <div class="columns">
+      <div>
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Devices</h2>
+            <input id="search" type="search" placeholder="Search name or address" aria-label="Search devices">
+            <fieldset id="filter" class="segments">
+              <legend class="sr">Show</legend>
+              <label><input type="radio" name="filter" value="all" checked>All</label>
+              <label><input type="radio" name="filter" value="online">Online</label>
+              <label><input type="radio" name="filter" value="trusted">Trusted</label>
+              <label><input type="radio" name="filter" value="unknown">Unknown</label>
+            </fieldset>
+          </div>
+          <div class="table-wrap">
+            <table class="stack">
+              <thead><tr><th>Device</th><th>Address</th><th>Last seen</th><th>Status</th><th><span class="sr">Action</span></th></tr></thead>
+              <tbody id="devices"></tbody>
+            </table>
+          </div>
+          <p id="no-devices" class="empty" hidden></p>
+        </section>
+
+        <section class="panel">
+          <h2>Alert history</h2>
+          <div class="table-wrap">
+            <table class="stack">
+              <thead><tr><th>Device</th><th>Address</th><th>Detected</th><th>Status</th><th><span class="sr">Action</span></th></tr></thead>
+              <tbody id="alerts"></tbody>
+            </table>
+          </div>
+          <p id="no-alerts" class="empty" hidden>No alerts. You will see one here when an unknown device connects.</p>
+        </section>
+      </div>
+
+      <div class="side">
+        <section class="panel">
+          <h2>Alerts per day</h2>
+          <p class="muted small">Last 14 days</p>
+          <div id="chart" class="chart"></div>
+          <details>
+            <summary>Show as table</summary>
+            <table class="plain"><thead><tr><th>Day</th><th class="num">Alerts</th></tr></thead><tbody id="chart-table"></tbody></table>
+          </details>
+        </section>
+
+        <section class="panel">
+          <h2>Settings</h2>
+          <form id="settings">
+            <label for="interval">Scan every (seconds)</label>
+            <input id="interval" type="number" min="{{ min_interval }}" max="{{ max_interval }}" step="1" required>
+            <p class="muted small">From {{ min_interval }} to {{ max_interval }} seconds.</p>
+            <label class="check">Sound the buzzer on alerts <input id="buzzer" type="checkbox" role="switch"></label>
+            <p class="muted small">When off, only the red LED lights up.</p>
+            <div class="actions">
+              <button class="primary">Save settings</button>
+              <button type="button" id="test">Test alarm</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="toasts" class="toasts" role="status"></div>
+
+  <dialog id="device-dialog" class="drawer" aria-labelledby="device-title">
+    <button id="device-close" class="quiet" aria-label="Close">✕</button>
+    <div id="device-icon"></div>
+    <h2 id="device-title"></h2>
+    <p id="device-state"></p>
+    <dl id="device-facts"></dl>
+    <button id="device-action"></button>
+    <h3>Alerts from this device</h3>
+    <ol id="device-alerts" class="timeline"></ol>
+  </dialog>
+
+  <dialog id="trust-dialog" aria-labelledby="trust-title">
+    <form method="dialog">
+      <h2 id="trust-title">Trust this device?</h2>
+      <p id="trust-device" class="muted"></p>
+      <label for="trust-name">Name (optional)</label>
+      <input id="trust-name" maxlength="40" placeholder="Living room TV" autocomplete="off">
+      <div class="actions">
+        <button class="primary" value="trust">Trust device</button>
+        <button value="cancel" formnovalidate>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
