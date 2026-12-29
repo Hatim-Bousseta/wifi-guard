@@ -4,9 +4,6 @@ A Raspberry Pi Zero W scans the local network every 30 seconds. When it finds a
 device you haven't approved, an Arduino turns on a red LED and beeps for 3 seconds,
 and the device shows up on a small web dashboard.
 
-We built it as a school project, in a team of three.
-
-![Dashboard with two unknown devices](docs/images/dashboard-alert.png)
 
 ## How it works
 
